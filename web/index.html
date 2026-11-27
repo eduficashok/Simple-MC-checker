@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCT, medical coding tool</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' fill='white' stroke='%23C6352B' stroke-width='3'/%3E%3Cpath d='M9 16.5l5 5L24 10' fill='none' stroke='%2317233B' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="3" y="3" width="26" height="26" fill="#fff" stroke="#C6352B" stroke-width="2.5"/>
+        <path d="M9 16.5l5 5L24 10" fill="none" stroke="#17233B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">MCT</span>
+      <span class="brand-sub">Medical coding tool</span>
+    </div>
+    <button type="button" class="keychip" id="keyBtn" data-state="unknown">
+      <span class="keydot" aria-hidden="true"></span><span id="keyLabel">Checking the API key</span>
+    </button>
+  </header>
+
+  <main class="desk">
+    <!-- Left: the report -->
+    <section class="pane chart" id="chartPane" aria-labelledby="chartTitle">
+      <div class="pane-head">
+        <h2 id="chartTitle">Report</h2>
+        <div class="pane-tools">
+          <button type="button" class="btn btn-quiet" id="sampleBtn">Try the sample report</button>
+          <button type="button" class="btn btn-quiet" id="editBtn" hidden>Edit text</button>
+          <button type="button" class="btn btn-quiet" id="clearBtn" hidden>Clear</button>
+        </div>
+      </div>
+
+      <div class="chart-stage" id="stage">
+        <div class="chart-scroll" id="chartScroll">
+          <div class="intake" id="intake">
+            <label class="drop" id="drop" for="fileInput">
+              <svg class="drop-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M16 6h22l12 12v40H16z" fill="#fff" stroke="#17233B" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M38 6v12h12" fill="none" stroke="#17233B" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M23 30h18M23 38h18M23 46h11" stroke="#9AA3B5" stroke-width="2.5" stroke-linecap="round"/>
+                <rect class="drop-beam" x="8" y="33" width="48" height="3" rx="1.5" fill="#1CC7B2"/>
+              </svg>
+              <strong>Drop a report here</strong>
+              <span>PDF, scanned image, Word or text file. Click to browse.</span>
+            </label>
+            <input type="file" id="fileInput" class="visually-hidden" multiple
+                   accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.docx,application/pdf,image/png,image/jpeg,image/webp,image/gif,text/plain">
+            <label class="paste-label" for="paste">Or paste the report text</label>
+            <textarea id="paste" class="paste" spellcheck="false"
+                      placeholder="Operative report, discharge summary, visit note, radiology or pathology report"></textarea>
+          </div>
+          <div class="report" id="report" hidden></div>
+          <div class="files" id="files" hidden></div>
+        </div>
+        <div class="beam" aria-hidden="true"></div>
+      </div>
+
+      <div class="chart-foot">
+        <div class="foot-row">
+          <label class="basis">
+            <span>Code for</span>
+            <select id="basis">
+              <option value="auto">Auto, from the report</option>
+              <option value="professional">Professional or outpatient (CPT, HCPCS)</option>
+              <option value="facility">Inpatient facility (ICD-10-PCS)</option>
+            </select>
+          </label>
+          <div class="foot-actions">
+            <button type="button" class="btn" id="stopBtn" hidden>Stop</button>
+            <button type="button" class="btn btn-primary" id="scanBtn">Scan and code</button>
+          </div>
+        </div>
+        <p class="note">Reports are sent to Anthropic's API to be coded. Use de-identified reports unless your organization has an agreement that covers patient data.</p>
+      </div>
+    </section>
+
+    <!-- Right: the coding sheet -->
+    <section class="pane sheet" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="sheetTitle">Coding sheet</h2>
+        <div class="sheet-tools" id="sheetTools" hidden>
+          <button type="button" class="btn btn-small" id="copyBtn">Copy codes</button>
+          <button type="button" class="btn btn-small" id="csvBtn">Download CSV</button>
+          <button type="button" class="btn btn-small" id="printBtn">Print</button>
+        </div>
+      </div>
+
+      <div class="sheet-scroll" id="sheetScroll">
+        <div class="blank" id="blank">
+          <p class="blank-lead">Scan a report and the codes are written in here.</p>
+          <div class="ghost" aria-hidden="true">
+            <div class="ghost-head"><span class="boxno">21</span>Diagnoses, ICD-10-CM</div>
+            <div class="ghost-row" style="--k:0"><span class="slot">A</span><i></i></div>
+            <div class="ghost-row" style="--k:1"><span class="slot">B</span><i></i></div>
+            <div class="ghost-row" style="--k:2"><span class="slot">C</span><i></i></div>
+            <div class="ghost-row" style="--k:3"><span class="slot">D</span><i></i></div>
+            <div class="ghost-head"><span class="boxno">24</span>Services with modifiers and diagnosis pointers</div>
+            <div class="ghost-row" style="--k:4"><span class="slot">1</span><i></i></div>
+            <div class="ghost-row" style="--k:5"><span class="slot">2</span><i></i></div>
+            <div class="ghost-row" style="--k:6"><span class="slot">3</span><i></i></div>
+            <div class="ghost-head ghost-head-plain">E/M level, provider queries and checks before release</div>
+            <div class="ghost-row" style="--k:7"><span class="slot"></span><i></i></div>
+            <div class="ghost-row" style="--k:8"><span class="slot"></span><i></i></div>
+          </div>
+        </div>
+
+        <div class="tracker" id="tracker" hidden>
+          <p class="clock" aria-live="off"><span id="clock">0:00</span><span class="clock-label" id="clockLabel">scanning</span></p>
+          <ol class="stages" id="stages">
+            <li data-stage="read"><span>Sending the report</span></li>
+            <li data-stage="reason"><span>Reading the chart and working out the codes</span></li>
+            <li data-stage="write"><span>Writing the coding sheet</span><div class="found" id="found"></div></li>
+            <li data-stage="check"><span>Checking code formats</span></li>
+          </ol>
+          <p class="tracker-note">A long report can take a minute or two.</p>
+        </div>
+
+        <div class="problem" id="problem" role="alert" hidden></div>
+        <div class="filled" id="filled" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="dialog" id="keyDialog" aria-labelledby="keyTitle">
+    <form id="keyForm" novalidate>
+      <h2 id="keyTitle">Add your Anthropic API key</h2>
+      <p>MCT uses Claude to read and code reports. The key is saved in the <code>.env</code> file in this tool's folder on this computer, and is sent only to Anthropic.</p>
+      <label class="field-label" for="keyInput">API key</label>
+      <input class="field" id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+      <p class="field-error" id="keyError" role="alert" hidden></p>
+      <p class="hint">Create a key in the Claude Console at platform.claude.com, under API keys.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-quiet" id="keyCancel">Not now</button>
+        <button type="button" class="btn" id="demoBtn" hidden>Show the demo result</button>
+        <button type="submit" class="btn btn-primary" id="keySave">Save key</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="sample.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
